@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Bell, Search, Filter, ChevronRight, MapPin, Calendar,
   Home, Users, FileText, User, CheckCircle, Phone,
   LogOut, Navigation, List, Map as MapIcon, Plus,
   Star, Edit3, AlertCircle, X, ClipboardList,
-  Archive, ChevronDown, Hash, School, Building2,
+  Hash, School,
   AlertTriangle, UserCheck, ArrowLeft, Clock,
 } from "lucide-react";
 
@@ -12,6 +12,7 @@ import {
 const C = {
   green:      "#00AE58",
   forest:     "#0D3C1D",
+  cream:      "#FAF9F5",
   softGray:   "#F5F7F5",
   border:     "#E4E9E4",
   red:        "#DC2626",
@@ -25,19 +26,54 @@ const C = {
   white:      "#FFFFFF",
   greenLight: "#E6F7EE",
 };
+const CARD_SHADOW = "0px 4px 12px rgba(0, 0, 0, 0.05)";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 type Role     = "admin" | "volunteer";
 type Priority = "urgent" | "high" | "medium";
+type ActiveSchoolSession = {
+  name: string;
+  date: string;
+  staffed: boolean;
+  startTime?: string;
+  endTime?: string;
+  volunteersNeeded?: number;
+  volunteers?: { name: string; phone: string }[];
+  volunteerName?: string;
+  status?: string;
+  time?: string;
+  grades?: string[];
+  attendance?: number;
+  notes?: string;
+};
+type PastSchoolSession = { date: string; volunteer: string; leads: number };
+type SchoolRecord = {
+  id: number;
+  name: string;
+  district: string;
+  county: string;
+  zip: string;
+  streetAddress: string;
+  city: string;
+  contactPerson: string;
+  phone: string;
+  notes: string;
+  inPerson: boolean;
+  flyers: boolean;
+  activeSessions: ActiveSchoolSession[];
+  pastSessions: PastSchoolSession[];
+};
 
 // ── Data ──────────────────────────────────────────────────────────────────────
-const SCHOOLS = [
+const SCHOOLS: SchoolRecord[] = [
   {
-    id: 1, name: "Pine Ridge Elementary", county: "Erie", zip: "14201",
+    id: 1, name: "Pine Ridge Elementary", district: "Buffalo Public Schools", county: "Erie", zip: "14201",
+    streetAddress: "1425 Maple Ridge Drive", city: "Buffalo", contactPerson: "Marisol Vega", phone: "(716) 555-0184",
+    notes: "Use the main entrance on Maple Ridge Drive and check in at the front office before setup.",
     inPerson: true, flyers: true,
     activeSessions: [
-      { name: "Brownie Intro",  date: "Jul 12", staffed: false },
-      { name: "STEM Badge",     date: "Jul 28", staffed: true  },
+      { name: "Brownie Intro",  date: "Jul 12", staffed: false, startTime: "3:00 PM", endTime: "4:00 PM", volunteersNeeded: 1, volunteers: [] },
+      { name: "STEM Badge",     date: "Jul 28", staffed: true,  startTime: "3:30 PM", endTime: "4:30 PM", volunteerName: "Sarah Mitchell", volunteersNeeded: 1, volunteers: [{ name: "Sarah Mitchell", phone: "(716) 555-0118" }] },
     ],
     pastSessions: [
       { date: "Jun 14", volunteer: "Jamie Okafor", leads: 8  },
@@ -46,36 +82,44 @@ const SCHOOLS = [
     ],
   },
   {
-    id: 2, name: "Lakeside Middle School", county: "Niagara", zip: "14301",
+    id: 2, name: "Lakeside Middle School", district: "Niagara Falls City SD", county: "Niagara", zip: "14301",
+    streetAddress: "218 Lakeview Avenue", city: "Niagara Falls", contactPerson: "Denise Hart", phone: "(716) 555-0142",
+    notes: "Visitor parking is near Door B. The office prefers arrival 20 minutes before dismissal.",
     inPerson: true, flyers: false,
-    activeSessions: [{ name: "STEM Badge", date: "Jul 15", staffed: false }],
+    activeSessions: [{ name: "STEM Badge", date: "Jul 15", staffed: false, startTime: "2:00 PM", endTime: "3:00 PM", volunteersNeeded: 2, volunteers: [] }],
     pastSessions: [
       { date: "Jun 5",  volunteer: "Priya Nair",  leads: 15 },
       { date: "May 22", volunteer: "Marcus Webb", leads: 9  },
     ],
   },
   {
-    id: 3, name: "Clearwater Academy", county: "Erie", zip: "14215",
+    id: 3, name: "Clearwater Academy", district: "Buffalo City SD", county: "Erie", zip: "14215",
+    streetAddress: "873 Clearwater Boulevard", city: "Cheektowaga", contactPerson: "Tanya Brooks", phone: "(716) 555-0177",
+    notes: "Enter through Door C by the visitor lot. Sessions usually meet in the art room or cafeteria.",
     inPerson: false, flyers: true,
     activeSessions: [
-      { name: "Outdoor Adventure", date: "Aug 3",  staffed: true },
-      { name: "Art & Craft",       date: "Aug 17", staffed: true },
+      { name: "Outdoor Adventure", date: "Aug 3",  staffed: true, startTime: "10:00 AM", endTime: "11:00 AM", volunteerName: "Alex Rivera", volunteersNeeded: 1, volunteers: [{ name: "Alex Rivera", phone: "(716) 555-0151" }] },
+      { name: "Art & Craft",       date: "Aug 17", staffed: true, startTime: "2:00 PM", endTime: "3:00 PM", volunteerName: "Sarah Mitchell", volunteersNeeded: 1, volunteers: [{ name: "Sarah Mitchell", phone: "(716) 555-0118" }] },
     ],
     pastSessions: [{ date: "Jun 20", volunteer: "Jamie Okafor", leads: 11 }],
   },
   {
-    id: 4, name: "Valley View K-8", county: "Chautauqua", zip: "14701",
+    id: 4, name: "Valley View K-8", district: "Jamestown Public Schools", county: "Chautauqua", zip: "14701",
+    streetAddress: "64 Valley View Road", city: "Jamestown", contactPerson: "Kelli Morris", phone: "(716) 555-0129",
+    notes: "Check in at reception, then wait for the after-school coordinator to escort volunteers.",
     inPerson: true, flyers: true,
-    activeSessions: [{ name: "Cookie Season Kickoff", date: "Jul 19", staffed: false }],
+    activeSessions: [{ name: "Cookie Season Kickoff", date: "Jul 19", staffed: false, startTime: "3:00 PM", endTime: "4:00 PM", volunteersNeeded: 2, volunteers: [] }],
     pastSessions: [
       { date: "Jun 1",  volunteer: "Dana Cho",   leads: 7  },
       { date: "Apr 28", volunteer: "Alex Rivera", leads: 10 },
     ],
   },
   {
-    id: 5, name: "Maple Grove Elem.", county: "Erie", zip: "14220",
+    id: 5, name: "Maple Grove Elem.", district: "Buffalo Public Schools", county: "Erie", zip: "14220",
+    streetAddress: "332 Elm Street", city: "Buffalo", contactPerson: "Renee Ellis", phone: "(716) 555-0198",
+    notes: "Flyers should be delivered to the front office. In-person sessions use the cafeteria.",
     inPerson: true, flyers: true,
-    activeSessions: [{ name: "Brownie Kickoff", date: "Jul 22", staffed: false }],
+    activeSessions: [{ name: "Brownie Kickoff", date: "Jul 22", staffed: false, startTime: "1:00 PM", endTime: "2:00 PM", volunteersNeeded: 3, volunteers: [{ name: "Jamie Okafor", phone: "(716) 555-0134" }] }],
     pastSessions: [{ date: "May 14", volunteer: "Sam Torres", leads: 5 }],
   },
 ];
@@ -130,13 +174,13 @@ const V_CLAIMED = [
 
 // Find sessions — includes volunteer slot counts for badge display
 const FIND_SESSIONS = [
-  { id: 1, school: "Lakeside Middle School", session: "STEM Badge",            date: "Jul 15", distance: "2.3 mi", county: "Niagara",    volunteersNeeded: 2, volunteersClaimed: 0 },
-  { id: 2, school: "Valley View K-8",        session: "Cookie Season Kickoff", date: "Jul 19", distance: "4.1 mi", county: "Chautauqua", volunteersNeeded: 2, volunteersClaimed: 0 },
-  { id: 3, school: "Pine Ridge Elementary",  session: "Brownie Intro",         date: "Jul 12", distance: "3.8 mi", county: "Erie",       volunteersNeeded: 1, volunteersClaimed: 0 },
-  { id: 4, school: "Maple Grove Elem.",       session: "Brownie Kickoff",       date: "Jul 22", distance: "5.7 mi", county: "Erie",       volunteersNeeded: 3, volunteersClaimed: 1 },
-  { id: 5, school: "Summit Hills Middle",     session: "STEM Showcase",         date: "Jul 29", distance: "6.2 mi", county: "Erie",       volunteersNeeded: 2, volunteersClaimed: 1 },
-  { id: 6, school: "Forest Park Elem.",       session: "Art Badge",             date: "Aug 5",  distance: "7.1 mi", county: "Erie",       volunteersNeeded: 2, volunteersClaimed: 2 },
-  { id: 7, school: "Harbor View Academy",     session: "Outdoor Adventure",     date: "Aug 12", distance: "8.4 mi", county: "Niagara",    volunteersNeeded: 1, volunteersClaimed: 1 },
+  { id: 1, school: "Lakeside Middle School", session: "STEM Badge",            date: "Jul 15", startTime: "2:00 PM",  endTime: "3:00 PM",  distance: "2.3 mi", county: "Niagara",    zip: "14301", volunteersNeeded: 2, volunteersClaimed: 0 },
+  { id: 2, school: "Valley View K-8",        session: "Cookie Season Kickoff", date: "Jul 19", startTime: "3:00 PM",  endTime: "4:00 PM",  distance: "4.1 mi", county: "Chautauqua", zip: "14701", volunteersNeeded: 2, volunteersClaimed: 0 },
+  { id: 3, school: "Pine Ridge Elementary",  session: "Brownie Intro",         date: "Jul 12", startTime: "3:00 PM",  endTime: "4:00 PM",  distance: "3.8 mi", county: "Erie",       zip: "14201", volunteersNeeded: 1, volunteersClaimed: 0 },
+  { id: 4, school: "Maple Grove Elem.",       session: "Brownie Kickoff",       date: "Jul 22", startTime: "1:00 PM",  endTime: "2:00 PM",  distance: "5.7 mi", county: "Erie",       zip: "14220", volunteersNeeded: 3, volunteersClaimed: 1 },
+  { id: 5, school: "Summit Hills Middle",     session: "STEM Showcase",         date: "Jul 29", startTime: "4:00 PM",  endTime: "5:00 PM",  distance: "6.2 mi", county: "Erie",       zip: "14226", volunteersNeeded: 2, volunteersClaimed: 1 },
+  { id: 6, school: "Forest Park Elem.",       session: "Art Badge",             date: "Aug 5",  startTime: "10:00 AM", endTime: "11:00 AM", distance: "7.1 mi", county: "Erie",       zip: "14221", volunteersNeeded: 2, volunteersClaimed: 2 },
+  { id: 7, school: "Harbor View Academy",     session: "Outdoor Adventure",     date: "Aug 12", startTime: "2:30 PM",  endTime: "3:30 PM",  distance: "8.4 mi", county: "Niagara",    zip: "14304", volunteersNeeded: 1, volunteersClaimed: 1 },
 ];
 
 const V_PAST = [
@@ -184,14 +228,6 @@ function PriorityBadge({ p }: { p: Priority }) {
   return <span style={{ background: s.bg, color: s.color, fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99 }}>{s.label}</span>;
 }
 
-function Tag({ label, active }: { label: string; active: boolean }) {
-  return (
-    <span style={{ background: active ? C.greenLight : "#F3F4F6", color: active ? C.green : C.sub,
-      border: `1px solid ${active ? "#A7F3D0" : C.border}`, fontSize: 10, fontWeight: 600,
-      padding: "2px 8px", borderRadius: 99 }}>{label}</span>
-  );
-}
-
 function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
   return (
     <button onClick={onChange} style={{ width: 46, height: 26, borderRadius: 99, border: "none", cursor: "pointer",
@@ -200,6 +236,32 @@ function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
         borderRadius: 99, background: C.white, boxShadow: "0 1px 4px rgba(0,0,0,0.25)", transition: "left 0.2s" }}/>
     </button>
   );
+}
+
+function TrefoilMark({ size = 28, color = C.green }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="22" cy="24" r="16" fill={color}/>
+      <circle cx="42" cy="24" r="16" fill={color}/>
+      <circle cx="32" cy="42" r="16" fill={color}/>
+      <circle cx="32" cy="31" r="9" fill={C.forest} fillOpacity="0.18"/>
+    </svg>
+  );
+}
+
+function toDisplayDate(value: string) {
+  if (!value) return "";
+  if (!value.includes("-")) return value;
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function toDisplayTime(value: string) {
+  if (!value) return "";
+  if (!value.includes(":")) return value;
+  const [hour, minute] = value.split(":").map(Number);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
 
 // Volunteer slot badge used in Find screen
@@ -346,11 +408,12 @@ function ReportModal({ school, session, date, onClose }: { school: string; sessi
   );
 }
 
-// ── Add New School Modal ───────────────────────────────────────────────────────
-function AddSchoolModal({ onClose }: { onClose: () => void }) {
+// ── Request New School Page (volunteer, full-screen — per spec Part 3) ────────────
+function RequestSchoolPage({ onClose }: { onClose: () => void }) {
   const [name,      setName]      = useState("");
   const [district,  setDistrict]  = useState("");
   const [zip,       setZip]       = useState("");
+  const [notes,     setNotes]     = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   const ready = name.trim() && district.trim() && zip.trim().length >= 5;
@@ -361,71 +424,78 @@ function AddSchoolModal({ onClose }: { onClose: () => void }) {
     setTimeout(onClose, 1500);
   };
 
-  const Field = ({ label, icon: Icon, value, onChange, placeholder, type = "text", maxLen }: any) => (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: "uppercase",
-        letterSpacing: "0.07em", display: "flex", alignItems: "center", gap: 5, marginBottom: 8 }}>
-        <Icon size={13} color={C.green}/>{label}
-      </label>
-      <input type={type} value={value} onChange={(e: any) => onChange(e.target.value)}
-        placeholder={placeholder} maxLength={maxLen}
-        style={{ width: "100%", padding: "13px 14px", borderRadius: 12,
-          border: `1.5px solid ${value ? C.green : C.border}`,
-          fontSize: 14, color: C.text, background: C.softGray, outline: "none",
-          fontFamily: "inherit", boxSizing: "border-box", transition: "border-color 0.2s" }}/>
-    </div>
-  );
+  const fieldStyle: React.CSSProperties = {
+    width: "100%", padding: "12px 13px", borderRadius: 12, border: `1.5px solid ${C.border}`,
+    fontSize: 14, color: C.text, background: C.white, outline: "none", fontFamily: "inherit", boxSizing: "border-box",
+  };
+  const labelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 800, color: C.forest, marginBottom: 7, display: "block" };
+
+  if (submitted) {
+    return (
+      <div style={{ flex: 1, background: C.cream, display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center", gap: 14, padding: 32 }}>
+        <div style={{ width: 64, height: 64, borderRadius: 99, background: C.greenLight,
+          display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <CheckCircle size={32} color={C.green}/>
+        </div>
+        <p style={{ fontSize: 18, fontWeight: 900, color: C.forest }}>School Request Submitted!</p>
+        <p style={{ fontSize: 13, color: C.sub, textAlign: "center", lineHeight: 1.5 }}>
+          <strong>{name}</strong> has been sent to your council admin queue for review.
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(2px)",
-      display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <div style={{ background: C.white, borderRadius: "22px 22px 0 0", paddingBottom: 36,
-        boxShadow: "0 -8px 40px rgba(0,0,0,0.18)", animation: "slideUp 0.28s cubic-bezier(0.32,0.72,0,1)" }}>
-        <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 0" }}>
-          <div style={{ width: 36, height: 4, borderRadius: 99, background: C.border }}/>
-        </div>
-        <div style={{ padding: "14px 20px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: `1px solid ${C.border}` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 12, background: C.greenLight, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <School size={20} color={C.green}/>
-            </div>
-            <div>
-              <p style={{ fontSize: 15, fontWeight: 800, color: C.text }}>Request a New School</p>
-              <p style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>Submit for admin review</p>
-            </div>
-          </div>
-          <button onClick={onClose} style={{ background: C.softGray, border: "none", borderRadius: 99, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-            <X size={15} color={C.sub}/>
-          </button>
-        </div>
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative", paddingBottom: 86 }}>
+      <div style={{ background: C.forest, padding: "16px 16px 18px" }}>
+        <button onClick={onClose} style={{ background: "rgba(255,255,255,0.14)", color: C.white, border: "none",
+          borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", gap: 7,
+          fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+          <ArrowLeft size={16}/>Cancel
+        </button>
+        <h1 style={{ color: C.white, fontSize: 21, fontWeight: 900, marginTop: 14 }}>Request a New School</h1>
+        <p style={{ color: "rgba(255,255,255,0.55)", fontSize: 12, marginTop: 3 }}>Submit for admin review</p>
+      </div>
 
-        {submitted ? (
-          <div style={{ padding: "36px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 56, height: 56, borderRadius: 99, background: C.greenLight, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <CheckCircle size={28} color={C.green}/>
-            </div>
-            <p style={{ fontSize: 16, fontWeight: 800, color: C.text }}>School Submitted!</p>
-            <p style={{ fontSize: 13, color: C.sub, textAlign: "center" }}>
-              <strong>{name}</strong> has been sent to your council admin for review.
-            </p>
+      <div style={{ padding: "14px 16px" }}>
+        <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 14,
+          display: "flex", flexDirection: "column", gap: 13 }}>
+          <div>
+            <label style={labelStyle}>School Name</label>
+            <input value={name} onChange={e => setName(e.target.value)}
+              placeholder="e.g. Riverside Charter School" style={fieldStyle}/>
           </div>
-        ) : (
-          <div style={{ padding: "20px 20px 0" }}>
-            <Field label="School Name"   icon={School}    value={name}     onChange={setName}     placeholder="e.g. Riverside Charter School"/>
-            <Field label="School District" icon={Building2} value={district} onChange={setDistrict} placeholder="e.g. Buffalo Public Schools"/>
-            <Field label="Zip Code"       icon={MapPin}    value={zip}      onChange={setZip}      placeholder="e.g. 14201" type="number" maxLen={5}/>
-            <button onClick={handleSubmit} disabled={!ready} style={{
-              width: "100%", padding: "15px", borderRadius: 14, border: "none",
-              background: ready ? C.green : C.border, color: ready ? C.white : C.sub,
-              fontSize: 15, fontWeight: 700, cursor: ready ? "pointer" : "default",
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-              boxShadow: ready ? "0 4px 16px rgba(0,174,88,0.3)" : "none",
-              transition: "all 0.2s",
-            }}>
-              <Plus size={16}/>Submit for Review
-            </button>
+          <div>
+            <label style={labelStyle}>School District / Area</label>
+            <input value={district} onChange={e => setDistrict(e.target.value)}
+              placeholder="e.g. Buffalo Public Schools" style={fieldStyle}/>
           </div>
-        )}
+          <div>
+            <label style={labelStyle}>Zip Code</label>
+            <input value={zip} inputMode="numeric" maxLength={5}
+              onChange={e => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              placeholder="e.g. 14201" style={fieldStyle}/>
+          </div>
+          <div>
+            <label style={labelStyle}>Additional Notes or Context</label>
+            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={4}
+              placeholder="Add any context here about who to call, building rules, or local scout interest..."
+              style={{ ...fieldStyle, resize: "none", lineHeight: 1.5 }}/>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 16px 18px",
+        background: "rgba(250,249,245,0.94)", boxShadow: "0 -4px 18px rgba(0,0,0,0.06)" }}>
+        <button onClick={handleSubmit} disabled={!ready} style={{ width: "100%",
+          background: ready ? C.green : C.border, color: ready ? C.white : C.sub,
+          border: "none", borderRadius: 16, padding: "14px", fontSize: 14, fontWeight: 900,
+          cursor: ready ? "pointer" : "default",
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+          boxShadow: ready ? "0 4px 14px rgba(0,174,88,0.22)" : "none" }}>
+          <Plus size={16}/>Submit School Request
+        </button>
       </div>
     </div>
   );
@@ -536,10 +606,9 @@ function NotificationsHub({ onClose, role }: { onClose: () => void; role: Role }
     const isReminder = n.type === "reminder";
     return (
       <div style={{
-        background: "#FAF9F5",
-        border: `2px solid ${C.forest}`,
+        background: C.white,
         borderRadius: 16, padding: "14px",
-        boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+        boxShadow: CARD_SHADOW,
       }}>
         {/* Header row — mirrors school request card header */}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 6 }}>
@@ -730,22 +799,578 @@ function AdminHome({ onBellClick }: { onBellClick: () => void }) {
 }
 
 // ── Admin Directory ────────────────────────────────────────────────────────────
+const COUNTIES = ["Erie", "Niagara", "Chautauqua", "Cattaraugus", "Genesee", "Orleans", "Wyoming"];
+
+function ConfirmDialog({ title, body, confirmLabel, onCancel, onConfirm }: {
+  title: string; body: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void;
+}) {
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 60, background: "rgba(13,60,29,0.35)",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 22 }}>
+      <div style={{ width: "100%", background: C.white, borderRadius: 16, padding: 18, boxShadow: "0 18px 40px rgba(0,0,0,0.18)" }}>
+        <p style={{ fontSize: 16, fontWeight: 900, color: C.text, marginBottom: 6 }}>{title}</p>
+        <p style={{ fontSize: 13, color: C.sub, lineHeight: 1.45, marginBottom: 16 }}>{body}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button onClick={onCancel} style={{ background: C.softGray, color: C.text, border: "none", borderRadius: 12,
+            padding: "12px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Cancel</button>
+          <button onClick={onConfirm} style={{ background: "#D93838", color: C.white, border: "none", borderRadius: 12,
+            padding: "12px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>{confirmLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Shared full-page form primitives ────────────────────────────────────────────
+// Defined at module scope (NOT inside a render) so inputs keep focus while typing.
+const surfaceFieldStyle: React.CSSProperties = {
+  width: "100%", padding: "12px 13px", borderRadius: 12, border: `1.5px solid ${C.border}`,
+  fontSize: 14, color: C.text, background: C.white, outline: "none", fontFamily: "inherit", boxSizing: "border-box",
+};
+const surfaceLabelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 800, color: C.forest, marginBottom: 7, display: "block" };
+
+function TextField({ label, value, onChange, placeholder, type = "text", numeric }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; numeric?: boolean;
+}) {
+  return (
+    <div>
+      <label style={surfaceLabelStyle}>{label}</label>
+      <input type={type} value={value} placeholder={placeholder}
+        inputMode={numeric ? "numeric" : undefined}
+        onChange={e => onChange(e.target.value)} style={surfaceFieldStyle}/>
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, options }: {
+  label: string; value: string; onChange: (v: string) => void; options: string[];
+}) {
+  return (
+    <div>
+      <label style={surfaceLabelStyle}>{label}</label>
+      <select value={value} onChange={e => onChange(e.target.value)} style={surfaceFieldStyle}>
+        {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function TextAreaField({ label, value, onChange, placeholder, rows = 4 }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; rows?: number;
+}) {
+  return (
+    <div>
+      <label style={surfaceLabelStyle}>{label}</label>
+      <textarea value={value} placeholder={placeholder} rows={rows}
+        onChange={e => onChange(e.target.value)} style={{ ...surfaceFieldStyle, resize: "none", lineHeight: 1.5 }}/>
+    </div>
+  );
+}
+
+function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
+      background: C.softGray, borderRadius: 14, padding: "11px 13px" }}>
+      <p style={{ fontSize: 13, fontWeight: 800, color: C.forest }}>{label}</p>
+      <Toggle on={on} onChange={onToggle}/>
+    </div>
+  );
+}
+
+// ── Add New School Page (full-screen, per spec Part 2) ───────────────────────────
+function AddSchoolPage({ onCancel, onPublish }: { onCancel: () => void; onPublish: (school: SchoolRecord) => void }) {
+  const [form, setForm] = useState({
+    name: "", district: "", county: "Erie", zip: "", streetAddress: "",
+    contactPerson: "", phone: "", inPerson: false, flyers: false, notes: "",
+  });
+  const update = (key: keyof typeof form, value: string | boolean) => setForm(prev => ({ ...prev, [key]: value }));
+  const ready = form.name.trim().length > 0;
+
+  const handlePublish = () => {
+    if (!ready) return;
+    onPublish({
+      id: Date.now(),
+      name: form.name.trim(),
+      district: form.district.trim() || "District pending",
+      county: form.county,
+      zip: form.zip,
+      streetAddress: form.streetAddress.trim() || "Address pending",
+      city: "NY",
+      contactPerson: form.contactPerson.trim() || "Contact pending",
+      phone: form.phone.trim() || "Phone pending",
+      notes: form.notes.trim() || "Notes and arrival instructions pending.",
+      inPerson: form.inPerson,
+      flyers: form.flyers,
+      activeSessions: [],
+      pastSessions: [],
+    });
+  };
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative", paddingBottom: 86 }}>
+      <div style={{ background: C.forest, padding: "16px 16px 18px" }}>
+        <button onClick={onCancel} style={{ background: "rgba(255,255,255,0.14)", color: C.white, border: "none",
+          borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", gap: 7,
+          fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+          <ArrowLeft size={16}/>Cancel and Return to Directory
+        </button>
+        <h1 style={{ color: C.white, fontSize: 21, fontWeight: 900, marginTop: 14 }}>Add New School</h1>
+      </div>
+
+      <div style={{ padding: "14px 16px" }}>
+        <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 14,
+          display: "flex", flexDirection: "column", gap: 13 }}>
+          <TextField label="School Name" value={form.name} onChange={v => update("name", v)} placeholder="Riverside Charter School"/>
+          <TextField label="District" value={form.district} onChange={v => update("district", v)} placeholder="Buffalo Public Schools"/>
+          <SelectField label="County" value={form.county} onChange={v => update("county", v)} options={COUNTIES}/>
+          <TextField label="Zip Code" value={form.zip} numeric placeholder="14201"
+            onChange={v => update("zip", v.replace(/\D/g, "").slice(0, 5))}/>
+          <TextField label="Street Address" value={form.streetAddress} onChange={v => update("streetAddress", v)} placeholder="123 Main Street"/>
+          <TextField label="Contact Person" value={form.contactPerson} onChange={v => update("contactPerson", v)} placeholder="Front office contact"/>
+          <TextField label="Phone Number" value={form.phone} type="tel" onChange={v => update("phone", v)} placeholder="(716) 555-0100"/>
+          <ToggleRow label="Allows In-Person" on={form.inPerson} onToggle={() => update("inPerson", !form.inPerson)}/>
+          <ToggleRow label="Accepts Flyers" on={form.flyers} onToggle={() => update("flyers", !form.flyers)}/>
+          <TextAreaField label="Notes & Arrival Instructions" value={form.notes} onChange={v => update("notes", v)}
+            placeholder="Arrival instructions, parking, check-in details…"/>
+        </div>
+      </div>
+
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 16px 18px",
+        background: "rgba(250,249,245,0.94)", boxShadow: "0 -4px 18px rgba(0,0,0,0.06)" }}>
+        <button onClick={handlePublish} disabled={!ready} style={{ width: "100%",
+          background: ready ? C.green : C.border, color: ready ? C.white : C.sub,
+          border: "none", borderRadius: 16, padding: "14px", fontSize: 14, fontWeight: 900,
+          cursor: ready ? "pointer" : "default",
+          boxShadow: ready ? "0 4px 14px rgba(0,174,88,0.22)" : "none" }}>
+          Publish New School
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EditSchoolPage({ school, onCancel, onSave }: { school: SchoolRecord; onCancel: () => void; onSave: (school: SchoolRecord) => void }) {
+  const [form, setForm] = useState({
+    name: school.name,
+    district: school.district,
+    county: school.county,
+    zip: school.zip,
+    streetAddress: school.streetAddress,
+    contactPerson: school.contactPerson,
+    phone: school.phone,
+    inPerson: school.inPerson,
+    flyers: school.flyers,
+    notes: school.notes,
+  });
+  const update = (key: keyof typeof form, value: string | boolean) => setForm(prev => ({ ...prev, [key]: value }));
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative", paddingBottom: 86 }}>
+      <div style={{ background: C.forest, padding: "16px 16px 18px" }}>
+        <button onClick={onCancel} style={{ background: "rgba(255,255,255,0.14)", color: C.white, border: "none",
+          borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", gap: 7,
+          fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+          <ArrowLeft size={16}/>Cancel Changes
+        </button>
+        <h1 style={{ color: C.white, fontSize: 21, fontWeight: 900, marginTop: 14 }}>Edit School</h1>
+      </div>
+
+      <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 13 }}>
+        <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 14,
+          display: "flex", flexDirection: "column", gap: 13 }}>
+          <TextField label="School Name" value={form.name} onChange={v => update("name", v)}/>
+          <TextField label="District" value={form.district} onChange={v => update("district", v)}/>
+          <SelectField label="County" value={form.county} onChange={v => update("county", v)} options={COUNTIES}/>
+          <TextField label="Zip Code" value={form.zip} numeric onChange={v => update("zip", v.replace(/\D/g, "").slice(0, 5))}/>
+          <TextField label="Full Street Address" value={form.streetAddress} onChange={v => update("streetAddress", v)}/>
+          <TextField label="Contact Person" value={form.contactPerson} onChange={v => update("contactPerson", v)}/>
+          <TextField label="Phone Number" value={form.phone} type="tel" onChange={v => update("phone", v)}/>
+          <ToggleRow label="Allows In-Person" on={form.inPerson} onToggle={() => update("inPerson", !form.inPerson)}/>
+          <ToggleRow label="Accepts Flyers" on={form.flyers} onToggle={() => update("flyers", !form.flyers)}/>
+          <TextAreaField label="Notes & Arrival Instructions" value={form.notes} onChange={v => update("notes", v)}
+            placeholder="Arrival instructions, parking, check-in details…"/>
+        </div>
+      </div>
+
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 16px 18px",
+        background: "rgba(250,249,245,0.94)", boxShadow: "0 -4px 18px rgba(0,0,0,0.06)" }}>
+        <button onClick={() => onSave({ ...school, ...form })} style={{ width: "100%", background: C.green, color: C.white,
+          border: "none", borderRadius: 16, padding: "14px", fontSize: 14, fontWeight: 900, cursor: "pointer",
+          boxShadow: "0 4px 14px rgba(0,174,88,0.22)" }}>
+          Save System Updates
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SessionOperationPage({ mode, school, session, onCancel, onSave }: {
+  mode: "create" | "edit";
+  school: SchoolRecord;
+  session?: ActiveSchoolSession;
+  onCancel: () => void;
+  onSave: (session: ActiveSchoolSession) => void;
+}) {
+  const [form, setForm] = useState({
+    name: session?.name ?? "",
+    date: session?.date?.includes("-") ? session.date : "",
+    startTime: session?.startTime ?? "",
+    endTime: session?.endTime ?? "",
+    volunteersNeeded: session?.volunteersNeeded ?? 1,
+    notes: session?.notes ?? "",
+  });
+  const update = (key: keyof typeof form, value: string | number) => setForm(prev => ({ ...prev, [key]: value }));
+  const ready = form.name.trim() && form.date && form.startTime && form.endTime;
+  const fieldStyle: React.CSSProperties = {
+    width: "100%", padding: "12px 13px", borderRadius: 12, border: `1.5px solid ${C.border}`,
+    fontSize: 14, color: C.text, background: C.white, outline: "none", fontFamily: "inherit", boxSizing: "border-box",
+  };
+  const labelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 800, color: C.forest, marginBottom: 7, display: "block" };
+
+  const save = () => {
+    if (!ready) return;
+    const volunteers = session?.volunteers ?? [];
+    onSave({
+      ...session,
+      name: form.name.trim(),
+      date: toDisplayDate(form.date),
+      startTime: toDisplayTime(form.startTime),
+      endTime: toDisplayTime(form.endTime),
+      time: `${toDisplayTime(form.startTime)} - ${toDisplayTime(form.endTime)}`,
+      volunteersNeeded: form.volunteersNeeded,
+      volunteers,
+      volunteerName: volunteers[0]?.name,
+      staffed: volunteers.length >= form.volunteersNeeded,
+      notes: form.notes.trim(),
+    });
+  };
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative", paddingBottom: 88 }}>
+      <div style={{ background: C.forest, padding: "16px 16px 18px" }}>
+        <button onClick={onCancel} style={{ background: "rgba(255,255,255,0.14)", color: C.white, border: "none",
+          borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", gap: 7,
+          fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+          <ArrowLeft size={16}/>{mode === "create" ? "Cancel and Return to School Details" : "Cancel Edits"}
+        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
+          <TrefoilMark size={28}/>
+          <div>
+            <h1 style={{ color: C.white, fontSize: 20, fontWeight: 900, lineHeight: 1.15 }}>
+              {mode === "create" ? `Schedule Session for ${school.name}` : "Edit Session"}
+            </h1>
+            <p style={{ color: "rgba(255,255,255,0.58)", fontSize: 12, marginTop: 2 }}>{school.name}</p>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: "14px 16px" }}>
+        <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 14,
+          display: "flex", flexDirection: "column", gap: 13 }}>
+          <div>
+            <label style={labelStyle}>Session Title</label>
+            <input value={form.name} onChange={e => update("name", e.target.value)}
+              placeholder="Daisy Sampler Recruitment" style={fieldStyle}/>
+          </div>
+          <div>
+            <label style={labelStyle}>Date</label>
+            <input type="date" value={form.date} onChange={e => update("date", e.target.value)} style={fieldStyle}/>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div>
+              <label style={labelStyle}>Start Time</label>
+              <input type="time" value={form.startTime} onChange={e => update("startTime", e.target.value)} style={fieldStyle}/>
+            </div>
+            <div>
+              <label style={labelStyle}>End Time</label>
+              <input type="time" value={form.endTime} onChange={e => update("endTime", e.target.value)} style={fieldStyle}/>
+            </div>
+          </div>
+          <div style={{ background: C.softGray, borderRadius: 14, padding: "12px 13px" }}>
+            <p style={{ fontSize: 12, fontWeight: 800, color: C.forest, marginBottom: 10 }}>Volunteers Needed for this Session</p>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <button onClick={() => update("volunteersNeeded", Math.max(1, form.volunteersNeeded - 1))}
+                style={{ width: 38, height: 38, borderRadius: 12, border: "none", background: C.white, color: C.forest,
+                  fontSize: 20, fontWeight: 900, cursor: "pointer", boxShadow: CARD_SHADOW }}>-</button>
+              <p style={{ fontSize: 26, fontWeight: 900, color: C.forest }}>{form.volunteersNeeded}</p>
+              <button onClick={() => update("volunteersNeeded", form.volunteersNeeded + 1)}
+                style={{ width: 38, height: 38, borderRadius: 12, border: "none", background: C.white, color: C.forest,
+                  fontSize: 20, fontWeight: 900, cursor: "pointer", boxShadow: CARD_SHADOW }}>+</button>
+            </div>
+          </div>
+          <div>
+            <label style={labelStyle}>Session Details / Setup Instructions</label>
+            <textarea value={form.notes} onChange={e => update("notes", e.target.value)} rows={5}
+              style={{ ...fieldStyle, resize: "none" }}/>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 16px 18px",
+        background: "rgba(250,249,245,0.94)", boxShadow: "0 -4px 18px rgba(0,0,0,0.06)" }}>
+        <button onClick={save} disabled={!ready} style={{ width: "100%", background: ready ? C.green : C.border,
+          color: ready ? C.white : C.sub, border: "none", borderRadius: 16, padding: "14px",
+          fontSize: 14, fontWeight: 900, cursor: ready ? "pointer" : "default",
+          boxShadow: ready ? "0 4px 14px rgba(0,174,88,0.22)" : "none" }}>
+          {mode === "create" ? "Create & Publish Session" : "Save Session Changes"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AdminDirectory() {
   const [query,    setQuery]    = useState("");
-  const [expanded, setExpanded] = useState<number | null>(null);
-  const [subTab,   setSubTab]   = useState<Record<number, "active"|"past">>({});
+  const [schools,  setSchools]  = useState<SchoolRecord[]>(SCHOOLS);
+  const [selectedSchoolId, setSelectedSchoolId] = useState<number | null>(null);
+  const [editingSchoolId, setEditingSchoolId] = useState<number | null>(null);
+  const [schedulingSchoolId, setSchedulingSchoolId] = useState<number | null>(null);
+  const [editingSession, setEditingSession] = useState<{ schoolId: number; index: number } | null>(null);
+  const [detailTab, setDetailTab] = useState<"active"|"past">("active");
+  const [openSessionKey, setOpenSessionKey] = useState<string | null>(null);
+  const [addingSchool, setAddingSchool] = useState(false);
+  const [deleteSchool, setDeleteSchool] = useState<SchoolRecord | null>(null);
+  const [deleteSession, setDeleteSession] = useState<{ schoolId: number; index: number; session: ActiveSchoolSession } | null>(null);
 
-  const filtered = SCHOOLS.filter(s =>
+  const filtered = schools.filter(s =>
     s.name.toLowerCase().includes(query.toLowerCase()) ||
     s.county.toLowerCase().includes(query.toLowerCase()) ||
     s.zip.includes(query)
   );
+  const selectedSchool = schools.find(s => s.id === selectedSchoolId) ?? null;
+  const editingSchool = schools.find(s => s.id === editingSchoolId) ?? null;
+  const schedulingSchool = schools.find(s => s.id === schedulingSchoolId) ?? null;
+  const editingSessionSchool = schools.find(s => s.id === editingSession?.schoolId) ?? null;
+  const editingSessionRecord = editingSessionSchool && editingSession ? editingSessionSchool.activeSessions[editingSession.index] : null;
+
+  // Publish New School → save, then return to the School Directory (per spec Part 2).
+  const publishSchool = (school: SchoolRecord) => {
+    setSchools(prev => [school, ...prev]);
+    setAddingSchool(false);
+    setSelectedSchoolId(null);
+  };
+
+  const createSession = (schoolId: number, session: ActiveSchoolSession) => {
+    setSchools(prev => prev.map(school => school.id === schoolId
+      ? { ...school, activeSessions: [session, ...school.activeSessions] }
+      : school
+    ));
+    setSchedulingSchoolId(null);
+    setSelectedSchoolId(schoolId);
+    setDetailTab("active");
+  };
+
+  const updateSchool = (next: SchoolRecord) => {
+    setSchools(prev => prev.map(school => school.id === next.id ? next : school));
+    setSelectedSchoolId(next.id);
+    setEditingSchoolId(null);
+  };
+
+  const removeSchool = (schoolId: number) => {
+    setSchools(prev => prev.filter(school => school.id !== schoolId));
+    setSelectedSchoolId(null);
+    setEditingSchoolId(null);
+    setDeleteSchool(null);
+  };
+
+  const updateSession = (schoolId: number, index: number, next: ActiveSchoolSession) => {
+    setSchools(prev => prev.map(school => school.id === schoolId
+      ? { ...school, activeSessions: school.activeSessions.map((session, i) => i === index ? next : session) }
+      : school
+    ));
+    setEditingSession(null);
+    setSelectedSchoolId(schoolId);
+    setDetailTab("active");
+  };
+
+  const removeSession = (schoolId: number, index: number) => {
+    setSchools(prev => prev.map(school => school.id === schoolId
+      ? { ...school, activeSessions: school.activeSessions.filter((_, i) => i !== index) }
+      : school
+    ));
+    setDeleteSession(null);
+  };
+
+  // Directory pill — pastel green fill, dark green text. Rendered ONLY when its
+  // capability is true; false capabilities hide the pill entirely (no faded state).
+  const DirectoryPill = ({ label }: { label: string }) => (
+    <span style={{ background: C.greenLight, color: C.forest,
+      fontSize: 10, fontWeight: 800, padding: "4px 9px", borderRadius: 99 }}>
+      {label}
+    </span>
+  );
+
+  if (addingSchool) {
+    return <AddSchoolPage onCancel={() => setAddingSchool(false)} onPublish={publishSchool}/>;
+  }
+
+  if (editingSchool) {
+    return (
+      <EditSchoolPage school={editingSchool}
+        onCancel={() => { setEditingSchoolId(null); setSelectedSchoolId(editingSchool.id); }}
+        onSave={updateSchool}/>
+    );
+  }
+
+  if (schedulingSchool) {
+    return (
+      <SessionOperationPage mode="create" school={schedulingSchool}
+        onCancel={() => { setSchedulingSchoolId(null); setSelectedSchoolId(schedulingSchool.id); }}
+        onSave={session => createSession(schedulingSchool.id, session)}/>
+    );
+  }
+
+  if (editingSessionSchool && editingSession && editingSessionRecord) {
+    return (
+      <SessionOperationPage mode="edit" school={editingSessionSchool} session={editingSessionRecord}
+        onCancel={() => { setEditingSession(null); setSelectedSchoolId(editingSessionSchool.id); }}
+        onSave={session => updateSession(editingSession.schoolId, editingSession.index, session)}/>
+    );
+  }
+
+  if (selectedSchool) {
+    const sessions = selectedSchool.activeSessions;
+    return (
+      <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative" }}>
+        <div style={{ background: C.forest, padding: "16px 16px 18px" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+            <button onClick={() => setSelectedSchoolId(null)} aria-label="Back to Directory" style={{ background: "rgba(255,255,255,0.14)",
+              border: "none", borderRadius: 12, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>
+              <ArrowLeft size={17} color={C.white}/>
+            </button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1 style={{ color: C.white, fontSize: 19, fontWeight: 900, lineHeight: 1.15 }}>{selectedSchool.name}</h1>
+              <p style={{ color: "rgba(255,255,255,0.58)", fontSize: 12, marginTop: 3 }}>{selectedSchool.county} County · {selectedSchool.zip}</p>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+              <button onClick={() => { setEditingSchoolId(selectedSchool.id); setSelectedSchoolId(null); }} style={{ background: "rgba(255,255,255,0.14)", color: C.white,
+                border: "none", borderRadius: 12, padding: "10px 11px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+                Edit School
+              </button>
+              <button onClick={() => setDeleteSchool(selectedSchool)} style={{ background: "rgba(217,56,56,0.16)", color: "#FFD4D4",
+                border: "none", borderRadius: 12, padding: "10px 11px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+                Delete School
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ padding: "14px 16px 22px", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ background: C.white, borderRadius: 16, padding: "15px", boxShadow: CARD_SHADOW }}>
+            <p style={{ fontSize: 14, fontWeight: 900, color: C.forest, marginBottom: 10 }}>School Contact & Location Info</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              <p style={{ fontSize: 12, color: C.text, lineHeight: 1.45 }}><strong>Address:</strong> {selectedSchool.streetAddress}, {selectedSchool.city}, {selectedSchool.county}, {selectedSchool.zip}</p>
+              <p style={{ fontSize: 12, color: C.text, lineHeight: 1.45 }}><strong>Office Phone:</strong> {selectedSchool.phone}</p>
+              <p style={{ fontSize: 12, color: C.text, lineHeight: 1.45 }}><strong>Notes & Arrival Instructions:</strong> {selectedSchool.notes}</p>
+            </div>
+          </div>
+
+          <button onClick={() => { setSchedulingSchoolId(selectedSchool.id); setSelectedSchoolId(null); }} style={{ width: "100%", background: C.green, color: C.white,
+            border: "none", borderRadius: 16, padding: "14px 16px", fontSize: 14, fontWeight: 900, cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxShadow: "0 4px 14px rgba(0,174,88,0.22)" }}>
+            <Plus size={16}/>Add New Session
+          </button>
+
+          <div style={{ background: C.white, borderRadius: 16, padding: 12, boxShadow: CARD_SHADOW }}>
+            <div style={{ background: C.softGray, borderRadius: 12, padding: 3, display: "flex", gap: 3, marginBottom: 10 }}>
+              {(["active","past"] as const).map(tab => (
+                <button key={tab} onClick={() => setDetailTab(tab)} style={{ flex: 1, padding: "8px 6px", borderRadius: 10, border: "none",
+                  background: detailTab === tab ? C.white : "transparent", color: detailTab === tab ? C.forest : C.sub,
+                  fontSize: 12, fontWeight: 800, cursor: "pointer", boxShadow: detailTab === tab ? "0 1px 3px rgba(0,0,0,0.08)" : "none" }}>
+                  {tab === "active" ? "Active Sessions" : "Past Sessions"}
+                </button>
+              ))}
+            </div>
+
+            {detailTab === "active" ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {sessions.length === 0 && (
+                  <div style={{ background: C.softGray, borderRadius: 12, padding: 14 }}>
+                    <p style={{ fontSize: 12, color: C.sub, textAlign: "center", fontWeight: 700 }}>No active sessions yet.</p>
+                  </div>
+                )}
+                {sessions.map((session, index) => (
+                  <div key={`${session.name}-${index}`} style={{ background: C.softGray, borderRadius: 12, overflow: "hidden" }}>
+                    <button onClick={() => setOpenSessionKey(openSessionKey === `${selectedSchool.id}-${index}` ? null : `${selectedSchool.id}-${index}`)}
+                      style={{ width: "100%", padding: "11px 12px", background: "transparent", border: "none", cursor: "pointer",
+                        display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, textAlign: "left" }}>
+                      <div style={{ flex: 1 }}>
+                        <p style={{ fontSize: 13, fontWeight: 900, color: C.text }}>{session.name}</p>
+                        <p style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>
+                          {session.date} @ {session.startTime ?? "Time TBD"} - {session.endTime ?? "TBD"}
+                        </p>
+                      </div>
+                      <div style={{ background: C.white, color: C.forest, borderRadius: 99, padding: "4px 9px",
+                        fontSize: 11, fontWeight: 900, flexShrink: 0 }}>
+                        {session.volunteers?.length ?? 0} / {session.volunteersNeeded ?? 1} Committed
+                      </div>
+                    </button>
+                    {openSessionKey === `${selectedSchool.id}-${index}` && (
+                      <div style={{ padding: "0 12px 12px" }}>
+                        <div style={{ background: C.white, borderRadius: 12, padding: "10px 11px", marginBottom: 9 }}>
+                          {(session.volunteers?.length ?? 0) === 0 ? (
+                            <p style={{ fontSize: 12, color: C.sub, fontWeight: 700 }}>No volunteers have claimed this session yet.</p>
+                          ) : (
+                            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                              {session.volunteers?.map(volunteer => (
+                                <div key={volunteer.name} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                                  <p style={{ fontSize: 12, fontWeight: 800, color: C.text }}>{volunteer.name}</p>
+                                  <p style={{ fontSize: 12, color: C.sub }}>Phone: {volunteer.phone}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <button onClick={() => { setEditingSession({ schoolId: selectedSchool.id, index }); setSelectedSchoolId(null); }}
+                            style={{ flex: 1, background: C.greenLight, color: C.green, border: "none", borderRadius: 9, padding: "9px",
+                              fontSize: 11, fontWeight: 800, cursor: "pointer" }}>Edit Details</button>
+                          <button onClick={() => setDeleteSession({ schoolId: selectedSchool.id, index, session })}
+                            style={{ flex: 1, background: "#FDECEC", color: "#D93838", border: "none", borderRadius: 9, padding: "9px",
+                              fontSize: 11, fontWeight: 800, cursor: "pointer" }}>Delete</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {selectedSchool.pastSessions.map((session, index) => (
+                  <div key={`${session.date}-${index}`} style={{ background: C.softGray, borderRadius: 12, padding: "11px 12px",
+                    display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div>
+                      <p style={{ fontSize: 13, fontWeight: 900, color: C.text }}>Completed Session</p>
+                      <p style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>{session.date} · {session.volunteer}</p>
+                    </div>
+                    <div style={{ background: C.greenLight, color: C.green, borderRadius: 8, padding: "4px 9px",
+                      fontSize: 12, fontWeight: 900 }}>{session.leads} leads</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {deleteSchool && (
+          <ConfirmDialog title="Delete School?" body={`This will remove ${deleteSchool.name} from the directory.`}
+            confirmLabel="Delete School" onCancel={() => setDeleteSchool(null)} onConfirm={() => removeSchool(deleteSchool.id)}/>
+        )}
+        {deleteSession && (
+          <ConfirmDialog title="Delete Session?" body={`This will remove ${deleteSession.session.name} from active sessions.`}
+            confirmLabel="Delete Session" onCancel={() => setDeleteSession(null)}
+            onConfirm={() => removeSession(deleteSession.schoolId, deleteSession.index)}/>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: C.softGray }}>
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative" }}>
       <div style={{ background: C.forest, padding: "18px 16px 16px" }}>
         <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, marginBottom: 12 }}>School Directory</h1>
-        <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 11, display: "flex", alignItems: "center", padding: "9px 12px", gap: 8 }}>
+        <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 16, border: "2px solid rgba(255,255,255,0.2)",
+          display: "flex", alignItems: "center", padding: "9px 12px", gap: 8 }}>
           <Search size={16} color="rgba(255,255,255,0.65)"/>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="School, county, or zip…"
             style={{ background: "transparent", border: "none", outline: "none", color: C.white, fontSize: 14, flex: 1, fontFamily: "inherit" }}
@@ -754,107 +1379,39 @@ function AdminDirectory() {
         </div>
       </div>
 
-      <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
-        {filtered.map(school => {
-          const isOpen = expanded === school.id;
-          const tab    = subTab[school.id] ?? "active";
-          return (
-            <div key={school.id} style={{ background: C.white, borderRadius: 14, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
-              <button onClick={() => setExpanded(isOpen ? null : school.id)}
-                style={{ width: "100%", padding: "14px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", background: "none", border: "none", cursor: "pointer" }}>
-                <div style={{ textAlign: "left" }}>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{school.name}</p>
-                  <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 3 }}>
-                    <MapPin size={11} color={C.sub}/>
-                    <p style={{ fontSize: 12, color: C.sub }}>{school.county} County · {school.zip}</p>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 7 }}>
-                    <Tag label="Allows In-Person" active={school.inPerson}/>
-                    <Tag label="Accepts Flyers"   active={school.flyers}/>
-                  </div>
-                </div>
-                <ChevronDown size={16} color={C.sub} style={{ marginTop: 2, flexShrink: 0,
-                  transform: isOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.22s" }}/>
-              </button>
+      <div style={{ position: "sticky", top: 0, zIndex: 8, background: C.cream, padding: "12px 16px 8px",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
+        <button onClick={() => setAddingSchool(true)} style={{ width: "100%", background: C.green, color: C.white,
+          border: "none", borderRadius: 16, padding: "13px 16px", fontSize: 14, fontWeight: 900,
+          cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+          boxShadow: "0 4px 14px rgba(0,174,88,0.22)" }}>
+          <Plus size={16}/>Add New School
+        </button>
+      </div>
 
-              {isOpen && (
-                <div style={{ borderTop: `1px solid ${C.border}` }}>
-                  {/* Sub-tab */}
-                  <div style={{ display: "flex", background: C.softGray, padding: "8px 12px", gap: 6 }}>
-                    {(["active","past"] as const).map(t => (
-                      <button key={t}
-                        onClick={() => setSubTab(prev => ({ ...prev, [school.id]: t }))}
-                        style={{ padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
-                          fontSize: 12, fontWeight: 700,
-                          background: tab===t ? C.white : "transparent",
-                          color:      tab===t ? C.text   : C.sub,
-                          display: "flex", alignItems: "center", gap: 5,
-                          boxShadow: tab===t ? "0 1px 3px rgba(0,0,0,0.08)" : "none" }}>
-                        {t==="active" ? <Users size={12}/> : <Archive size={12}/>}
-                        {t==="active" ? "Active Sessions" : "Past Sessions"}
-                      </button>
-                    ))}
-                  </div>
-
-                  {tab==="active" && (
-                    <div style={{ padding: "10px 12px 12px", display: "flex", flexDirection: "column", gap: 7 }}>
-                      {school.activeSessions.map((s, i) => (
-                        <div key={i} style={{ background: C.softGray, borderRadius: 9, padding: "9px 10px",
-                          display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                            <span style={{ width: 8, height: 8, borderRadius: 99, flexShrink: 0,
-                              background: s.staffed ? C.green : C.red, display: "block" }}/>
-                            <div>
-                              <p style={{ fontSize: 12, fontWeight: 700, color: C.text }}>{s.name}</p>
-                              <p style={{ fontSize: 11, color: C.sub }}>{s.date} · {s.staffed ? "Staffed" : "Needs volunteer"}</p>
-                            </div>
-                          </div>
-                          <button style={{ background: C.greenLight, color: C.green, fontSize: 11, fontWeight: 700,
-                            padding: "4px 10px", borderRadius: 7, border: "none", cursor: "pointer",
-                            display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-                            <Edit3 size={11}/>Edit
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {tab==="past" && (
-                    <div style={{ padding: "10px 12px 12px", display: "flex", flexDirection: "column", gap: 7 }}>
-                      {school.pastSessions.map((s, i) => (
-                        <div key={i} style={{ background: C.softGray, borderRadius: 9, padding: "9px 10px",
-                          display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                            <div style={{ width: 32, height: 32, borderRadius: 9, background: "#F3F4F6",
-                              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                              <Archive size={15} color={C.sub}/>
-                            </div>
-                            <div>
-                              <p style={{ fontSize: 12, fontWeight: 700, color: C.text }}>{s.date}</p>
-                              <p style={{ fontSize: 11, color: C.sub }}>{s.volunteer}</p>
-                            </div>
-                          </div>
-                          <div style={{ display: "flex", alignItems: "center", gap: 5, background: C.greenLight,
-                            borderRadius: 8, padding: "4px 9px", flexShrink: 0 }}>
-                            <Hash size={11} color={C.green}/>
-                            <p style={{ fontSize: 12, fontWeight: 800, color: C.green }}>{s.leads} leads</p>
-                          </div>
-                        </div>
-                      ))}
-                      <div style={{ background: C.forest, borderRadius: 9, padding: "8px 12px",
-                        display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                        <p style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.65)" }}>Total leads collected</p>
-                        <p style={{ fontSize: 14, fontWeight: 800, color: C.white }}>
-                          {school.pastSessions.reduce((a, s) => a + s.leads, 0)}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+      <div style={{ padding: "4px 16px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+        {filtered.map(school => (
+          <button key={school.id} onClick={() => { setSelectedSchoolId(school.id); setDetailTab("active"); }}
+            style={{ width: "100%", background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, border: "none",
+              padding: "14px", cursor: "pointer", textAlign: "left" }}>
+            <p style={{ fontSize: 15, fontWeight: 900, color: C.forest, marginBottom: 5 }}>{school.name}</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <MapPin size={11} color={C.sub}/>
+              <p style={{ fontSize: 12, color: C.sub }}>{school.county} County · {school.zip}</p>
             </div>
-          );
-        })}
+            {(school.inPerson || school.flyers) && (
+              <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+                {school.inPerson && <DirectoryPill label="Allows In-Person"/>}
+                {school.flyers && <DirectoryPill label="Accepts Flyers"/>}
+              </div>
+            )}
+          </button>
+        ))}
+        {filtered.length === 0 && (
+          <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 18 }}>
+            <p style={{ fontSize: 13, color: C.sub, fontWeight: 700, textAlign: "center" }}>No schools match your search.</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -864,7 +1421,7 @@ function AdminDirectory() {
 function AdminRequests() {
   const [tab, setTab] = useState(0);
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: C.softGray }}>
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream }}>
       <div style={{ background: C.forest, padding: "18px 16px 16px" }}>
         <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, marginBottom: 12 }}>Requests</h1>
         <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 11, padding: 3, display: "flex", gap: 3 }}>
@@ -890,7 +1447,7 @@ function AdminRequests() {
             </div>
 
             {VOL_SUBMITTED_SCHOOLS.map(req => (
-              <div key={req.id} style={{ background: C.white, borderRadius: 16, padding: "14px", border: `2px solid ${C.forest}`, boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+              <div key={req.id} style={{ background: C.white, borderRadius: 16, padding: "14px", boxShadow: CARD_SHADOW }}>
                 {/* School info */}
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
                   <div>
@@ -939,7 +1496,7 @@ function AdminRequests() {
               const isClaimed = req.claimed > 0;
               return (
                 <div key={req.id} style={{ background: C.white, borderRadius: 16, padding: "14px",
-                  border: `2px solid ${C.forest}`, boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+                  boxShadow: CARD_SHADOW }}>
                   {/* Header — mirrors school request card exactly */}
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 6 }}>
                     <div>
@@ -1166,10 +1723,14 @@ function VolunteerHome({ onBellClick, onSessionClick }: { onBellClick: () => voi
 function VolunteerFind() {
   const [query,    setQuery]    = useState("");
   const [viewMode, setViewMode] = useState<"list"|"map">("list");
+  const currentVolunteer = "Jamie Okafor";
+  const [sessions, setSessions] = useState(() =>
+    FIND_SESSIONS.map(s => ({ ...s, volunteerNames: [] as string[] }))
+  );
 
   // Sort: unclaimed first, then partial, then fully staffed
   const sorted = useMemo(() => {
-    const filtered = FIND_SESSIONS.filter(s =>
+    const filtered = sessions.filter(s =>
       s.school.toLowerCase().includes(query.toLowerCase()) ||
       s.session.toLowerCase().includes(query.toLowerCase()) ||
       s.county.toLowerCase().includes(query.toLowerCase())
@@ -1180,43 +1741,75 @@ function VolunteerFind() {
         s.volunteersClaimed < s.volunteersNeeded ? 1 : 2;
       return rank(a) - rank(b);
     });
-  }, [query]);
+  }, [query, sessions]);
 
   // Group for section labels
   const unclaimed = sorted.filter(s => s.volunteersClaimed === 0);
   const partial   = sorted.filter(s => s.volunteersClaimed > 0 && s.volunteersClaimed < s.volunteersNeeded);
   const full      = sorted.filter(s => s.volunteersClaimed >= s.volunteersNeeded);
 
-  const SessionCard = ({ ev }: { ev: typeof FIND_SESSIONS[0] }) => {
+  const claimSession = (id: number) => {
+    setSessions(prev => prev.map(session => {
+      if (session.id !== id || session.volunteerNames.includes(currentVolunteer) || session.volunteersClaimed >= session.volunteersNeeded) return session;
+      return {
+        ...session,
+        volunteersClaimed: session.volunteersClaimed + 1,
+        volunteerNames: [...session.volunteerNames, currentVolunteer],
+      };
+    }));
+  };
+
+  const unclaimSession = (id: number) => {
+    setSessions(prev => {
+      const target = prev.find(session => session.id === id);
+      if (!target || !target.volunteerNames.includes(currentVolunteer)) return prev;
+      const updated = {
+        ...target,
+        volunteersClaimed: Math.max(0, target.volunteersClaimed - 1),
+        volunteerNames: target.volunteerNames.filter(name => name !== currentVolunteer),
+      };
+      const rest = prev.filter(session => session.id !== id);
+      return updated.volunteersClaimed === 0 ? [updated, ...rest] : prev.map(session => session.id === id ? updated : session);
+    });
+  };
+
+  const SessionCard = ({ ev }: { ev: typeof sessions[number] }) => {
     const isUnclaimed = ev.volunteersClaimed === 0;
     const isFull      = ev.volunteersClaimed >= ev.volunteersNeeded;
+    const claimedByMe = ev.volunteerNames.includes(currentVolunteer);
     return (
       <div style={{
-        background: isUnclaimed ? "#FFF5F5" : C.white, borderRadius: 14, padding: "14px",
-        boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-        border: isUnclaimed ? `1.5px solid ${C.red}20` : `1px solid ${C.border}`,
+        background: C.white, borderRadius: 16, padding: "14px",
+        boxShadow: CARD_SHADOW,
       }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{ev.school}</p>
-            <p style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{ev.session} · {ev.date}</p>
+            <p style={{ fontSize: 15, fontWeight: 900, color: C.forest }}>{ev.school}</p>
+            <p style={{ fontSize: 12, color: C.sub, marginTop: 3 }}>{ev.county} County · {ev.zip}</p>
+            <p style={{ fontSize: 12, color: C.text, marginTop: 5, fontWeight: 700 }}>
+              {ev.date} @ {ev.startTime} - {ev.endTime}
+            </p>
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 3 }}>
               <MapPin size={11} color={C.sub}/>
-              <p style={{ fontSize: 11, color: C.sub }}>{ev.county} County</p>
+              <p style={{ fontSize: 11, color: C.sub }}>{ev.distance}</p>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 8, flexShrink: 0 }}>
-            <Navigation size={12} color={C.sub}/>
-            <p style={{ fontSize: 12, color: C.sub }}>{ev.distance}</p>
-          </div>
         </div>
-        <div style={{ marginBottom: isFull ? 0 : 10 }}>
-          <SlotBadge claimed={ev.volunteersClaimed} needed={ev.volunteersNeeded}/>
+        <div style={{ background: claimedByMe ? C.greenLight : isUnclaimed ? C.redLight : isFull ? C.softGray : C.amberLight,
+          borderRadius: 10, padding: "8px 10px", marginBottom: 10 }}>
+          <p style={{ fontSize: 12, fontWeight: 900, color: claimedByMe ? C.green : isUnclaimed ? C.red : isFull ? C.sub : "#D97706" }}>
+            {ev.volunteersClaimed}/{ev.volunteersNeeded} Volunteers Committed
+          </p>
+          {claimedByMe && <p style={{ fontSize: 11, color: C.green, fontWeight: 700, marginTop: 2 }}>Claimed</p>}
         </div>
-        {!isFull && (
-          <button style={{ width: "100%", background: isUnclaimed ? C.red : C.green, color: C.white, border: "none",
-            borderRadius: 11, padding: "11px", fontSize: 13, fontWeight: 700, cursor: "pointer",
-            marginTop: 10 }}>
+        {claimedByMe ? (
+          <button onClick={() => unclaimSession(ev.id)} style={{ width: "100%", background: C.greenLight, color: C.green,
+            border: "none", borderRadius: 11, padding: "11px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+            Unclaim Session
+          </button>
+        ) : !isFull && (
+          <button onClick={() => claimSession(ev.id)} style={{ width: "100%", background: C.green, color: C.white, border: "none",
+            borderRadius: 11, padding: "11px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
             Claim Session
           </button>
         )}
@@ -1233,7 +1826,7 @@ function VolunteerFind() {
   );
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: C.softGray }}>
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream }}>
       <div style={{ background: C.forest, padding: "18px 16px 16px" }}>
         <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, marginBottom: 12 }}>Find Sessions</h1>
         <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 11, display: "flex", alignItems: "center", padding: "9px 12px", gap: 8, marginBottom: 10 }}>
@@ -1259,7 +1852,7 @@ function VolunteerFind() {
         <div style={{ padding: "12px 16px 20px" }}>
           {unclaimed.length > 0 && (
             <>
-              <SectionLabel label="Unclaimed — Needs Volunteers" count={unclaimed.length} color={C.red}/>
+              <SectionLabel label="Unclaimed Sessions" count={unclaimed.length} color={C.red}/>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                 {unclaimed.map(ev => <SessionCard key={ev.id} ev={ev}/>)}
               </div>
@@ -1267,7 +1860,7 @@ function VolunteerFind() {
           )}
           {partial.length > 0 && (
             <>
-              <SectionLabel label="Partially Staffed" count={partial.length} color="#D97706"/>
+              <SectionLabel label="Partially Staffed Sessions" count={partial.length} color="#D97706"/>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                 {partial.map(ev => <SessionCard key={ev.id} ev={ev}/>)}
               </div>
@@ -1275,7 +1868,7 @@ function VolunteerFind() {
           )}
           {full.length > 0 && (
             <>
-              <SectionLabel label="Fully Staffed" count={full.length} color={C.sub}/>
+              <SectionLabel label="Fully Staffed Sessions" count={full.length} color={C.sub}/>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {full.map(ev => <SessionCard key={ev.id} ev={ev}/>)}
               </div>
@@ -1388,6 +1981,10 @@ function VolunteerProfile({ onLogOut, onSessionClick }: { onLogOut: () => void; 
   const [addOpen,  setAddOpen]  = useState(false);
   const totalLeads = V_PAST.reduce((a, s) => a + s.leads, 0);
 
+  if (addOpen) {
+    return <RequestSchoolPage onClose={() => setAddOpen(false)}/>;
+  }
+
   return (
     <div style={{ flex: 1, overflowY: "auto", background: C.softGray, position: "relative" }}>
       <div style={{ background: C.forest, padding: "18px 16px 28px" }}>
@@ -1490,7 +2087,6 @@ function VolunteerProfile({ onLogOut, onSessionClick }: { onLogOut: () => void; 
         </button>
       </div>
 
-      {addOpen && <AddSchoolModal onClose={() => setAddOpen(false)}/>}
     </div>
   );
 }
