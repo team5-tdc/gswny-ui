@@ -93,6 +93,16 @@ function TrefoilMark({ size = 28, color = C.green }: { size?: number; color?: st
   );
 }
 
+function HomeTrefoilLogo() {
+  return (
+    <div style={{ width: 54, height: 54, borderRadius: 18, background: C.white,
+      display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+      boxShadow: CARD_SHADOW }}>
+      <TrefoilMark size={38}/>
+    </div>
+  );
+}
+
 function toDisplayDate(value: string) {
   if (!value) return "";
   if (!value.includes("-")) return value;
@@ -606,10 +616,13 @@ function AdminHome({ onBellClick, sessions, adminProfile }: {
     <div style={{ flex: 1, overflowY: "auto", background: C.softGray }}>
       <div style={{ background: C.forest, padding: "18px 16px 24px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-          <div>
-            <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>Good morning,</p>
-            <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 2 }}>{adminProfile?.name ?? "Admin"}</h1>
-            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 12, marginTop: 3 }}>{adminProfile?.subtitle ?? "Council Admin"} · July 2026</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <HomeTrefoilLogo/>
+            <div>
+              <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>Good morning,</p>
+              <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 2 }}>{adminProfile?.name ?? "Admin"}</h1>
+              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 12, marginTop: 3 }}>{adminProfile?.subtitle ?? "Council Admin"}</p>
+            </div>
           </div>
           <button onClick={onBellClick} style={{ background: "rgba(255,255,255,0.12)", borderRadius: 22, width: 42, height: 42,
             display: "flex", alignItems: "center", justifyContent: "center", border: "none", cursor: "pointer", position: "relative" }}>
@@ -1565,10 +1578,13 @@ function VolunteerHome({ onBellClick, onSessionClick, sessions, volProfile }: {
     <div style={{ flex: 1, overflowY: "auto", background: C.softGray, position: "relative" }}>
       <div style={{ background: C.forest, padding: "18px 16px 20px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-          <div>
-            <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>Welcome back,</p>
-            <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 2 }}>{volProfile?.name ?? "Volunteer"}</h1>
-            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 12, marginTop: 3 }}>{volProfile?.subtitle ?? "GSWNY Volunteer"}</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <HomeTrefoilLogo/>
+            <div>
+              <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>Welcome back,</p>
+              <h1 style={{ color: C.white, fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 2 }}>{volProfile?.name ?? "Volunteer"}</h1>
+              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 12, marginTop: 3 }}>GSWNY Volunteer</p>
+            </div>
           </div>
           <button onClick={onBellClick} style={{ background: "rgba(255,255,255,0.12)", borderRadius: 22, width: 42, height: 42, display: "flex", alignItems: "center", justifyContent: "center", border: "none", cursor: "pointer", position: "relative" }}>
             <Bell size={20} color={C.white}/>
@@ -2074,7 +2090,11 @@ function OnboardingPage({ role, profile, onComplete }: {
     if (!ready) return;
     setSaving(true);
     try {
-      await onComplete({ name: name.trim(), subtitle: subtitle.trim(), phone: phone.trim() });
+      await onComplete({
+        name: name.trim(),
+        subtitle: role === "admin" ? subtitle.trim() : "GSWNY Volunteer",
+        phone: phone.trim(),
+      });
     } finally {
       setSaving(false);
     }
@@ -2094,8 +2114,10 @@ function OnboardingPage({ role, profile, onComplete }: {
         <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 14,
           display: "flex", flexDirection: "column", gap: 13 }}>
           <TextField label="Full Name" value={name} onChange={setName} placeholder="Jamie Okafor"/>
-          <TextField label={role === "admin" ? "Title" : "Service Unit / Region"} value={subtitle} onChange={setSubtitle}
-            placeholder={role === "admin" ? "Council Admin · GSWNY" : "SU #1042 — Western Erie"}/>
+          {role === "admin" && (
+            <TextField label="Title" value={subtitle} onChange={setSubtitle}
+              placeholder="Council Admin · GSWNY"/>
+          )}
           <TextField label="Phone Number" value={phone} type="tel" onChange={setPhone} placeholder="(716) 555-0100"/>
         </div>
       </div>
