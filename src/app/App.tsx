@@ -26,6 +26,7 @@ import {
   CURRENT_ADMIN_ID, CURRENT_VOLUNTEER_ID,
 } from "../lib/firestore";
 import { formatRelativeTime } from "../lib/relativeTime";
+import { isOnboarded, markOnboarded } from "../lib/onboarding";
 
 // ── Brand tokens ───────────────────────────────────────────────────────────────
 const C = {
@@ -2053,6 +2054,66 @@ function VolunteerProfile({ onLogOut, onSessionClick, sessions, volProfile }: {
   );
 }
 
+function computeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
+// ── Onboarding (first-run profile setup — shown once per role, per device) ─────
+function OnboardingPage({ role, profile, onComplete }: {
+  role: Role; profile: UserProfile | null; onComplete: (data: { name: string; subtitle: string; phone: string }) => Promise<void>;
+}) {
+  const [name,     setName]     = useState(profile?.name ?? "");
+  const [subtitle, setSubtitle] = useState(profile?.subtitle ?? "");
+  const [phone,    setPhone]    = useState(profile?.phone ?? "");
+  const [saving,   setSaving]   = useState(false);
+  const ready = name.trim().length > 0;
+
+  const handleSubmit = async () => {
+    if (!ready) return;
+    setSaving(true);
+    try {
+      await onComplete({ name: name.trim(), subtitle: subtitle.trim(), phone: phone.trim() });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", background: C.cream, position: "relative", paddingBottom: 86 }}>
+      <div style={{ background: C.forest, padding: "28px 20px 22px" }}>
+        <TrefoilMark size={40}/>
+        <h1 style={{ color: C.white, fontSize: 22, fontWeight: 900, marginTop: 14 }}>Welcome to GSWNY Hub</h1>
+        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, marginTop: 4 }}>
+          Let's set up your {role === "admin" ? "council admin" : "volunteer"} profile.
+        </p>
+      </div>
+
+      <div style={{ padding: "18px 16px" }}>
+        <div style={{ background: C.white, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 14,
+          display: "flex", flexDirection: "column", gap: 13 }}>
+          <TextField label="Full Name" value={name} onChange={setName} placeholder="Jamie Okafor"/>
+          <TextField label={role === "admin" ? "Title" : "Service Unit / Region"} value={subtitle} onChange={setSubtitle}
+            placeholder={role === "admin" ? "Council Admin · GSWNY" : "SU #1042 — Western Erie"}/>
+          <TextField label="Phone Number" value={phone} type="tel" onChange={setPhone} placeholder="(716) 555-0100"/>
+        </div>
+      </div>
+
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 16px 18px",
+        background: "rgba(250,249,245,0.94)", boxShadow: "0 -4px 18px rgba(0,0,0,0.06)" }}>
+        <button onClick={handleSubmit} disabled={!ready || saving} style={{ width: "100%",
+          background: ready ? C.green : C.border, color: ready ? C.white : C.sub,
+          border: "none", borderRadius: 16, padding: "14px", fontSize: 14, fontWeight: 900,
+          cursor: ready && !saving ? "pointer" : "default",
+          boxShadow: ready ? "0 4px 14px rgba(0,174,88,0.22)" : "none" }}>
+          {saving ? "Saving…" : "Get Started"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ── Nav / Frame ────────────────────────────────────────────────────────────────
 const ADMIN_TABS = [{Icon:Home,label:"Home"},{Icon:Users,label:"Directory"},{Icon:FileText,label:"Requests"},{Icon:User,label:"Profile"}];
 const VOL_TABS   = [{Icon:Home,label:"Home"},{Icon:Search,label:"Find"},{Icon:Calendar,label:"Calendar"},{Icon:User,label:"Profile"}];
@@ -2096,9 +2157,24 @@ export default function App() {
   const { requests: schoolRequests }   = useSchoolRequests();
   const { requests: presenceRequests } = usePresenceRequests();
   const { notifications } = useNotifications(role);
-  const { profile: adminProfile } = useUserProfile(CURRENT_ADMIN_ID);
-  const { profile: volProfile }   = useUserProfile(CURRENT_VOLUNTEER_ID);
-  const dataLoading = schoolsLoading || sessionsLoading;
+  const { profile: adminProfile, loading: adminProfileLoading } = useUserProfile(CURRENT_ADMIN_ID);
+  const { profile: volProfile,   loading: volProfileLoading }   = useUserProfile(CURRENT_VOLUNTEER_ID);
+  const dataLoading = schoolsLoading || sessionsLoading || adminProfileLoading || volProfileLoading;
+
+  // Onboarding-complete flags live on this device only (localStorage), not in
+  // Firestore — the profile fields themselves still save to the shared
+  // userProfiles doc so the rest of the app keeps reading one source of truth.
+  const [onboardingTick, setOnboardingTick] = useState(0);
+  const activeProfileId = role === "admin" ? CURRENT_ADMIN_ID : CURRENT_VOLUNTEER_ID;
+  const activeProfile   = role === "admin" ? adminProfile : volProfile;
+  const needsOnboarding = !dataLoading && activeProfile != null && !isOnboarded(activeProfileId);
+  void onboardingTick; // read only to force a re-check of isOnboarded() after completing it
+
+  const completeOnboarding = async (data: { name: string; subtitle: string; phone: string }) => {
+    await updateUserProfile(activeProfileId, { ...data, initials: computeInitials(data.name) });
+    markOnboarded(activeProfileId);
+    setOnboardingTick(t => t + 1);
+  };
 
   const openNotifs    = () => setShowNotifs(true);
   const closeNotifs   = () => setShowNotifs(false);
@@ -2145,6 +2221,8 @@ export default function App() {
         <StatusBar/>
         {dataLoading ? (
           <LoadingState/>
+        ) : needsOnboarding ? (
+          <OnboardingPage role={role} profile={activeProfile} onComplete={completeOnboarding}/>
         ) : role==="admin" ? (
           <>{adminScreens[adminTab]}<BottomNav tabs={ADMIN_TABS} active={adminTab} setActive={setAdminTab}/></>
         ) : (
