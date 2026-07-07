@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// PROTOTYPE RULES — open read/write.
+//
+// The app has no Firebase Auth integration yet (the admin/volunteer "role"
+// is just a local UI toggle, not a real signed-in identity), so there is no
+// user identity to check requests against. Before this ships with real
+// volunteer/PII data, add Firebase Auth and replace this with rules that
+// check `request.auth` and the caller's role, e.g. restricting school and
+// session writes to authenticated council admins.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
